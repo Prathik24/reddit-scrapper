@@ -1,0 +1,507 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Reddit Subreddit Scraper",
+    "description": "API for scraping posts and comments from Reddit subreddits using Reddit's public JSON endpoints.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/scrape-subreddit": {
+      "get": {
+        "summary": "Scrape Subreddit Posts",
+        "description": "Fetches recent posts from a given subreddit sorted by hot, new, top, or rising.",
+        "operationId": "scrape_subreddit",
+        "parameters": [
+          {
+            "name": "subreddit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Name of the subreddit to scrape (without r/ prefix), e.g. 'machinelearning'",
+              "title": "Subreddit"
+            },
+            "description": "Name of the subreddit to scrape (without r/ prefix), e.g. 'machinelearning'"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Sort order for posts",
+              "enum": [
+                "hot",
+                "new",
+                "top",
+                "rising"
+              ],
+              "default": "hot",
+              "title": "Sort"
+            },
+            "description": "Sort order for posts"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Number of posts to fetch (1-100)",
+              "default": 10,
+              "title": "Limit"
+            },
+            "description": "Number of posts to fetch (1-100)"
+          },
+          {
+            "name": "time_filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Time filter (only applies when sort=top). Options: hour, day, week, month, year, all",
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month",
+                "year",
+                "all"
+              ],
+              "title": "Time Filter"
+            },
+            "description": "Time filter (only applies when sort=top). Options: hour, day, week, month, year, all"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrapeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scrape-post-comments": {
+      "get": {
+        "summary": "Scrape Post Comments",
+        "description": "Fetches top-level comments for a specific Reddit post given its subreddit and post ID.",
+        "operationId": "scrape_post_comments",
+        "parameters": [
+          {
+            "name": "subreddit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Subreddit name (without r/ prefix)",
+              "title": "Subreddit"
+            },
+            "description": "Subreddit name (without r/ prefix)"
+          },
+          {
+            "name": "post_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Reddit post ID (the alphanumeric string, e.g. '1a2b3c')",
+              "title": "Post Id"
+            },
+            "description": "Reddit post ID (the alphanumeric string, e.g. '1a2b3c')"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Max comments to return",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Max comments to return"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search-subreddit": {
+      "get": {
+        "summary": "Search Within Subreddit",
+        "description": "Searches for posts matching a query within a specific subreddit.",
+        "operationId": "search_subreddit",
+        "parameters": [
+          {
+            "name": "subreddit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Subreddit name (without r/ prefix)",
+              "title": "Subreddit"
+            },
+            "description": "Subreddit name (without r/ prefix)"
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Search query string",
+              "title": "Query"
+            },
+            "description": "Search query string"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "relevance",
+                "hot",
+                "top",
+                "new",
+                "comments"
+              ],
+              "default": "relevance",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Number of results",
+              "default": 10,
+              "title": "Limit"
+            },
+            "description": "Number of results"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrapeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CommentData": {
+        "properties": {
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "description": "Comment author"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body",
+            "description": "Comment text"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score",
+            "description": "Net upvotes"
+          },
+          "created_utc": {
+            "type": "number",
+            "title": "Created Utc",
+            "description": "Unix timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "author",
+          "body",
+          "score",
+          "created_utc"
+        ],
+        "title": "CommentData"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "PostData": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Post title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "description": "Post author username"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score",
+            "description": "Net upvotes"
+          },
+          "num_comments": {
+            "type": "integer",
+            "title": "Num Comments",
+            "description": "Number of comments"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Post URL or linked content URL"
+          },
+          "permalink": {
+            "type": "string",
+            "title": "Permalink",
+            "description": "Reddit permalink to the post"
+          },
+          "selftext": {
+            "type": "string",
+            "title": "Selftext",
+            "description": "Self-post body text (empty for link posts)"
+          },
+          "created_utc": {
+            "type": "number",
+            "title": "Created Utc",
+            "description": "Unix timestamp of post creation"
+          },
+          "subreddit": {
+            "type": "string",
+            "title": "Subreddit",
+            "description": "Subreddit name"
+          },
+          "flair": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flair",
+            "description": "Post flair text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "author",
+          "score",
+          "num_comments",
+          "url",
+          "permalink",
+          "selftext",
+          "created_utc",
+          "subreddit"
+        ],
+        "title": "PostData"
+      },
+      "PostDetailResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "selftext": {
+            "type": "string",
+            "title": "Selftext"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "num_comments": {
+            "type": "integer",
+            "title": "Num Comments"
+          },
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/CommentData"
+            },
+            "type": "array",
+            "title": "Comments",
+            "description": "Top-level comments on the post"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "author",
+          "selftext",
+          "score",
+          "num_comments",
+          "comments"
+        ],
+        "title": "PostDetailResponse"
+      },
+      "ScrapeResponse": {
+        "properties": {
+          "subreddit": {
+            "type": "string",
+            "title": "Subreddit",
+            "description": "Subreddit that was scraped"
+          },
+          "sort": {
+            "type": "string",
+            "title": "Sort",
+            "description": "Sort order used"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Number of posts returned"
+          },
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/PostData"
+            },
+            "type": "array",
+            "title": "Posts",
+            "description": "List of scraped posts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subreddit",
+          "sort",
+          "count",
+          "posts"
+        ],
+        "title": "ScrapeResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "https://YOUR-DEPLOYED-URL.com",
+      "description": "Production server"
+    }
+  ]
+}
