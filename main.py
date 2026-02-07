@@ -87,12 +87,13 @@ class RateLimiter:
 
 
 cache = SimpleCache(ttl_seconds=300)  # 5 minute cache
-rate_limiter = RateLimiter(min_interval=2.0)  # 2s between requests
+rate_limiter = RateLimiter(min_interval=1.0)  # 1s between requests
 
 
-def fetch_reddit(url: str, params: dict, max_retries: int = 3) -> dict:
+def fetch_reddit(url: str, params: dict, max_retries: int = 2) -> dict:
     """
     Fetch from Reddit with caching, rate limiting, and retry on 429.
+    Total worst-case time: ~8s (fits within Lyzr's timeout).
     """
     # Check cache first
     cached = cache.get(url, params)
@@ -104,12 +105,12 @@ def fetch_reddit(url: str, params: dict, max_retries: int = 3) -> dict:
         rate_limiter.wait()
 
         try:
-            with httpx.Client(headers=HEADERS, timeout=20, follow_redirects=True) as client:
+            with httpx.Client(headers=HEADERS, timeout=8, follow_redirects=True) as client:
                 resp = client.get(url, params=params)
 
                 if resp.status_code == 429:
-                    # Exponential backoff: 3s, 6s, 12s
-                    backoff = 3 * (2 ** attempt)
+                    # Short backoff: 1s, 3s
+                    backoff = 1 * (2 ** attempt) + 1
                     logger.warning(f"429 rate limited (attempt {attempt + 1}/{max_retries}), backing off {backoff}s")
                     time.sleep(backoff)
                     continue
@@ -125,7 +126,7 @@ def fetch_reddit(url: str, params: dict, max_retries: int = 3) -> dict:
         except httpx.HTTPStatusError as e:
             last_error = e
             if e.response.status_code == 429:
-                backoff = 3 * (2 ** attempt)
+                backoff = 1 * (2 ** attempt) + 1
                 logger.warning(f"429 (exception path), backing off {backoff}s")
                 time.sleep(backoff)
                 continue
@@ -139,7 +140,7 @@ def fetch_reddit(url: str, params: dict, max_retries: int = 3) -> dict:
     # All retries exhausted
     raise HTTPException(
         status_code=429,
-        detail="Reddit rate limit — all retries exhausted. Try again in 30 seconds.",
+        detail="Reddit rate limit — retries exhausted. Try again in 30 seconds.",
     )
 
 
